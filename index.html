@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Bé Lắp Ráp Xe Đạp</title>
+    <style>
+        /* CSS Reset & Tối ưu hóa cho iPad/Touch */
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            user-select: none; 
+            -webkit-user-select: none; 
+            -webkit-touch-callout: none;
+        }
+        
+        body, html {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 60%, #7CFC00 60%, #32CD32 100%);
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* Trang trí cảnh quan */
+        .sun {
+            position: absolute; top: 5dvh; right: 5vw; width: 15vmin; height: 15vmin;
+            background: #FFD700; border-radius: 50%;
+            box-shadow: 0 0 40px #FFD700, 0 0 80px #FFD700;
+        }
+        .cloud {
+            position: absolute; background: white; border-radius: 50px;
+        }
+        .cloud::before, .cloud::after {
+            content: ''; position: absolute; background: white; border-radius: 50%;
+        }
+        .c1 { top: 15dvh; left: 10vw; width: 15vmin; height: 5vmin; }
+        .c1::before { width: 50%; height: 150%; top: -80%; left: 10%; }
+        .c1::after { width: 60%; height: 180%; top: -100%; right: 10%; }
+        
+        .c2 { top: 8dvh; left: 50vw; width: 12vmin; height: 4vmin; opacity: 0.8; }
+        .c2::before { width: 50%; height: 150%; top: -80%; left: 15%; }
+        .c2::after { width: 60%; height: 180%; top: -100%; right: 15%; }
+
+        .title {
+            position: absolute; top: 4dvh; left: 0; width: 100vw;
+            text-align: center; color: #FFF;
+            font-size: clamp(24px, 5vmin, 45px);
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #FF6B6B, -2px -2px 0 #FF6B6B, 2px -2px 0 #FF6B6B, -2px 2px 0 #FF6B6B, 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Vùng chơi chính */
+        #game-wrapper {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100vw; height: 100dvh;
+            display: flex; justify-content: center; align-items: center;
+            padding-bottom: 22dvh;
+        }
+
+        #game-container {
+            position: relative;
+            width: 1000px;
+            height: 1000px;
+        }
+
+        #bike-frame {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+
+        /* Vùng thả ẩn đi (Tàng hình) để bé tự quan sát */
+.drop-zone {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+        }
+
+        /* Khu vực khay chứa đồ */
+        #inventory-panel {
+            position: fixed; bottom: 0; left: 0; width: 100vw; height: 22dvh;
+            background: rgba(255, 255, 255, 0.3);
+            border-top: 5px solid rgba(255,255,255,0.6);
+            backdrop-filter: blur(5px);
+            border-radius: 30px 30px 0 0;
+            display: flex; justify-content: space-evenly; align-items: center;
+            z-index: 50;
+        }
+        
+        .instruction {
+            position: absolute; top: -45px; left: 0; width: 100vw; text-align: center;
+            color: #FFF; font-weight: bold; font-size: clamp(16px, 3.5vmin, 28px);
+            text-shadow: 2px 2px 0 #FF6B6B, -2px -2px 0 #FF6B6B, 2px -2px 0 #FF6B6B, -2px 2px 0 #FF6B6B, 0 4px 10px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+
+        /* Các vật thể kéo thả */
+        .draggable {
+            position: relative;
+            cursor: grab;
+            transition: transform 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            filter: drop-shadow(0 8px 10px rgba(0,0,0,0.4));
+            z-index: 60;
+            touch-action: none;
+        }
+        
+        /* Kích thước trong khay đồ */
+        #drag-handlebar { width: clamp(60px, 18vmin, 15dvh); height: clamp(50px, 15vmin, 12dvh); }
+        #drag-saddle { width: clamp(60px, 16vmin, 15dvh); height: clamp(60px, 16vmin, 15dvh); }
+        #drag-wheel-back { width: clamp(80px, 24vmin, 20dvh); height: clamp(80px, 24vmin, 20dvh); }
+        #drag-pedal { width: clamp(45px, 12vmin, 11dvh); height: clamp(45px, 12vmin, 11dvh); }
+        #drag-wheel-front { width: clamp(80px, 24vmin, 20dvh); height: clamp(80px, 24vmin, 20dvh); }
+        #drag-seat { width: clamp(80px, 22vmin, 18dvh); height: clamp(45px, 12vmin, 10dvh); }
+
+        .draggable svg {
+            width: 100%; height: 100%; pointer-events: none;
+        }
+        
+        .draggable.dragging {
+            cursor: grabbing;
+            transition: none;
+            z-index: 200;
+            transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.1);
+        }
+        
+        .draggable.placed {
+            position: absolute !important;
+            transform: translate(-50%, -50%) scale(1) !important;
+            cursor: default;
+            filter: none;
+            z-index: 10;
+        }
+
+        /* Thông báo Trạng thái (Góc trái) */
+        #status-notification {
+            position: fixed;
+            top: 25dvh;
+            left: 5vw;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 25px;
+            border-radius: 40px;
+            border: 4px solid #4CAF50;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transform: translateX(-150%);
+transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            z-index: 2500;
+        }
+        #status-notification.show { transform: translateX(0); }
+        #status-notification.error { border-color: #FF6B6B; }
+        
+        .status-icon {
+            width: 45px; height: 45px; background: #4CAF50; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            color: white; font-size: 28px; font-weight: bold;
+        }
+        .status-text {
+            color: #333; font-size: clamp(20px, 4vmin, 30px); font-weight: bold; white-space: nowrap;
+        }
+
+        /* Nút Điều hướng (Góc phải) */
+        #action-btn-right {
+            position: fixed;
+            top: 25dvh;
+            right: 5vw;
+            background: #FF4136; color: white; border: 4px solid #FFF;
+            padding: 15px 35px; font-size: clamp(20px, 4vmin, 28px); font-weight: bold; border-radius: 40px;
+            cursor: pointer; box-shadow: 0 8px 15px rgba(0,0,0,0.3);
+            font-family: inherit;
+            transform: translateX(150%);
+            transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            z-index: 2500;
+        }
+        #action-btn-right.show { transform: translateX(0); }
+        #action-btn-right:active { transform: scale(0.95); }
+        #action-btn-right.btn-green { background: #2ECC40; }
+
+        /* Hiệu ứng pháo hoa */
+        .particle {
+            position: absolute; border-radius: 50%; pointer-events: none; z-index: 500;
+            animation: explode 0.8s ease-out forwards;
+        }
+        @keyframes explode {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        /* Nền màn hình chiến thắng */
+        #win-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh;
+            background: transparent;
+            z-index: 2000;
+            opacity: 0; pointer-events: none; transition: opacity 1s;
+        }
+        #win-screen.show { opacity: 1; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<div class="sun"></div>
+<div class="cloud c1"></div>
+<div class="cloud c2"></div>
+<div class="title" id="level-title">BÉ LẮP RÁP XE ĐẠP - LẦN 1</div>
+
+<!-- Thông báo dấu tích bên trái -->
+<div id="status-notification">
+    <div class="status-icon" id="status-icon">✔</div>
+    <div class="status-text" id="status-text">Giỏi quá!</div>
+</div>
+
+<!-- Nút chức năng bên phải -->
+<button id="action-btn-right">Chơi tiếp ➔</button>
+
+<div id="game-wrapper">
+    <div id="game-container">
+        <!-- Khung xe vẽ bằng SVG -->
+        <svg id="bike-frame" viewBox="0 0 1000 1000">
+            <!-- Kho Gradient màu dùng chung -->
+            <defs>
+                <linearGradient id="frameColor" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ff6b81"/>
+<stop offset="50%" stop-color="#ff4757"/>
+                    <stop offset="100%" stop-color="#ff6b81"/>
+                </linearGradient>
+                <linearGradient id="metal" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ecf0f1"/>
+                    <stop offset="50%" stop-color="#bdc3c7"/>
+                    <stop offset="100%" stop-color="#95a5a6"/>
+                </linearGradient>
+                <radialGradient id="tireGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="75%" stop-color="#111"/>
+                    <stop offset="90%" stop-color="#333"/>
+                    <stop offset="100%" stop-color="#000"/>
+                </radialGradient>
+                <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ecf0f1"/>
+                    <stop offset="50%" stop-color="#bdc3c7"/>
+                    <stop offset="100%" stop-color="#7f8c8d"/>
+                </linearGradient>
+                <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="3" dy="8" stdDeviation="5" flood-color="#000000" flood-opacity="0.4"/>
+                </filter>
+            </defs>
+            
+            <!-- Chắn bùn (Fenders) -->
+            <path d="M 180 550 A 140 140 0 0 1 420 480" fill="none" stroke="url(#metal)" stroke-width="16" stroke-linecap="round" filter="url(#shadow)"/>
+            <path d="M 580 480 A 140 140 0 0 1 820 550" fill="none" stroke="url(#metal)" stroke-width="16" stroke-linecap="round" filter="url(#shadow)"/>
+            
+            <!-- Giá đỡ ghế phụ (Rack / Baga sau) -->
+            <path d="M 160 400 L 400 400" fill="none" stroke="url(#metal)" stroke-width="16" stroke-linecap="round" filter="url(#shadow)"/>
+            <path d="M 300 550 L 200 400" fill="none" stroke="url(#metal)" stroke-width="12" stroke-linecap="round" filter="url(#shadow)"/>
+            <path d="M 300 550 L 280 400" fill="none" stroke="url(#metal)" stroke-width="12" stroke-linecap="round" filter="url(#shadow)"/>
+            
+            <!-- Hộp xích -->
+            <path d="M 300 550 L 500 550" fill="none" stroke="url(#frameColor)" stroke-width="32" stroke-linecap="round" filter="url(#shadow)"/>
+            <circle cx="500" cy="550" r="45" fill="url(#frameColor)" filter="url(#shadow)"/>
+            <circle cx="500" cy="550" r="30" fill="url(#metal)"/>
+
+            <!-- Ống cổ phuộc (Head tube - Nơi cắm tay lái vào) -->
+            <line x1="612" y1="250" x2="628" y2="305" stroke="url(#frameColor)" stroke-width="36" stroke-linecap="round" filter="url(#shadow)"/>
+
+            <!-- Khung xe -->
+            <g stroke="url(#frameColor)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" filter="url(#shadow)">
+                <line x1="300" y1="550" x2="420" y2="320" />
+                <line x1="500" y1="550" x2="420" y2="320" />
+<path d="M 500 550 Q 580 460 616 265" fill="none" />
+                <line x1="624" y1="290" x2="700" y2="550" />
+            </g>
+            
+            <!-- Tay lái cố định (Chỉ hiển thị Lần 1) - Được đẩy sâu vào trong cổ phuộc -->
+            <g id="fixed-handlebar">
+                <line x1="623" y1="275" x2="595" y2="185" stroke="url(#metal)" stroke-width="22" stroke-linecap="round" filter="url(#shadow)"/>
+                <path d="M 505 185 Q 595 135 655 185" fill="none" stroke="url(#metal)" stroke-width="24" stroke-linecap="round" filter="url(#shadow)"/>
+                <path d="M 485 193 L 515 177" fill="none" stroke="#d35400" stroke-width="28" stroke-linecap="round"/>
+                <path d="M 675 193 L 645 177" fill="none" stroke="#d35400" stroke-width="28" stroke-linecap="round"/>
+            </g>
+
+            <!-- Bánh trước cố định (Chỉ hiển thị Lần 2) -->
+            <g id="fixed-front-wheel" transform="translate(700, 550)" filter="url(#shadow)">
+                <circle cx="0" cy="0" r="140" fill="none" stroke="url(#tireGrad)" stroke-width="32"/>
+                <circle cx="0" cy="0" r="140" fill="none" stroke="#222" stroke-width="32" stroke-dasharray="6 18" opacity="0.6"/>
+                <circle cx="0" cy="0" r="124" fill="none" stroke="#f1f2f6" stroke-width="8"/>
+                <circle cx="0" cy="0" r="116" fill="none" stroke="url(#rimGrad)" stroke-width="12"/>
+                <g stroke="#95a5a6" stroke-width="3" opacity="0.8">
+                    <line x1="-110" y1="30" x2="110" y2="-30"/> <line x1="-110" y1="-30" x2="110" y2="30"/>
+                    <line x1="-30" y1="110" x2="30" y2="-110"/> <line x1="30" y1="110" x2="-30" y2="-110"/>
+                    <line x1="-80" y1="80" x2="80" y2="-80"/> <line x1="-80" y1="-80" x2="80" y2="80"/>
+                    <line x1="-116" y1="0" x2="116" y2="0"/> <line x1="0" y1="-116" x2="0" y2="116"/>
+                    <line x1="-100" y1="50" x2="100" y2="-50"/> <line x1="-100" y1="-50" x2="100" y2="50"/>
+                    <line x1="-50" y1="100" x2="50" y2="-100"/> <line x1="50" y1="100" x2="-50" y2="-100"/>
+                </g>
+                <circle cx="0" cy="0" r="22" fill="url(#rimGrad)" stroke="#7f8c8d" stroke-width="3"/>
+                <circle cx="0" cy="0" r="12" fill="#2c3e50"/>
+            </g>
+        </svg>
+
+        <!-- CÁC VÙNG THẢ TÀNG HÌNH -->
+        <!-- Đã hạ tay lái (zone-handlebar) xuống thấp hơn nữa (top: 25.5%) để cắm ngập cán kim loại vào ống xe -->
+        <div class="drop-zone" id="zone-handlebar" style="left: 58.2%; top: 25.5%; width: 24%; height: 20%;" data-accept="handlebar"></div>
+        <div class="drop-zone" id="zone-seat" style="left: 28%; top: 41.5%; width: 22%; height: 11%;" data-accept="seat"></div>
+        <div class="drop-zone" id="zone-saddle" style="left: 42.5%; top: 32.5%; width: 14%; height: 12%;" data-accept="saddle"></div>
+<div class="drop-zone" id="zone-wheel-back" style="left: 30%; top: 55%; width: 36%; height: 36%;" data-accept="wheel-back"></div>
+        <div class="drop-zone" id="zone-pedal" style="left: 50%; top: 55%; width: 15%; height: 15%;" data-accept="pedal"></div>
+        <div class="drop-zone" id="zone-wheel-front" style="left: 70%; top: 55%; width: 36%; height: 36%;" data-accept="wheel-front"></div>
+    </div>
+</div>
+
+<!-- Khay chứa đồ dưới đáy màn hình -->
+<div id="inventory-panel">
+    <div class="instruction">Kéo các bộ phận vào đúng vị trí nhé!</div>
+    
+    <div class="draggable" id="drag-handlebar" data-target="zone-handlebar" style="display: none;">
+        <svg viewBox="-120 -100 240 200">
+            <defs>
+                <linearGradient id="hb-metal" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ecf0f1"/>
+                    <stop offset="50%" stop-color="#bdc3c7"/>
+                    <stop offset="100%" stop-color="#95a5a6"/>
+                </linearGradient>
+            </defs>
+            <line x1="43" y1="65" x2="15" y2="-25" stroke="url(#hb-metal)" stroke-width="22" stroke-linecap="round"/>
+            <path d="M -75 -25 Q 15 -75 75 -25" fill="none" stroke="url(#hb-metal)" stroke-width="24" stroke-linecap="round"/>
+            <path d="M -95 -17 L -65 -33" fill="none" stroke="#d35400" stroke-width="28" stroke-linecap="round"/>
+            <path d="M 95 -17 L 65 -33" fill="none" stroke="#d35400" stroke-width="28" stroke-linecap="round"/>
+        </svg>
+    </div>
+
+    <div class="draggable" id="drag-saddle" data-target="zone-saddle">
+        <svg viewBox="-70 -60 140 120">
+            <defs>
+                <linearGradient id="leather" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#d35400"/>
+                    <stop offset="100%" stop-color="#a04000"/>
+                </linearGradient>
+                <linearGradient id="metal-seat" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#bdc3c7"/>
+                    <stop offset="50%" stop-color="#ecf0f1"/>
+                    <stop offset="100%" stop-color="#95a5a6"/>
+                </linearGradient>
+            </defs>
+            <line x1="0" y1="10" x2="12" y2="45" stroke="url(#metal-seat)" stroke-width="14" stroke-linecap="round"/>
+            <path d="M-25,15 Q-35,25 -25,35 M-18,15 Q-28,25 -18,35 M15,15 Q25,25 15,35 M22,15 Q32,25 22,35" fill="none" stroke="url(#metal-seat)" stroke-width="4"/>
+            <path d="M-25,12 C-15,22 10,22 25,12" fill="none" stroke="#7f8c8d" stroke-width="5" stroke-linecap="round"/>
+            <path d="M-45,10 C-55,-20 -20,-30 10,-30 C45,-30 60,-5 60,10 C60,20 40,22 10,22 C-20,22 -40,22 -45,10 Z" fill="url(#leather)"/>
+            <path d="M-35,5 C-35,-12 -15,-20 10,-20 C30,-20 45,-5 45,5" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-dasharray="3 3"/>
+        </svg>
+    </div>
+<div class="draggable" id="drag-wheel-back" data-target="zone-wheel-back">
+        <svg viewBox="-180 -180 360 360">
+            <defs>
+                <radialGradient id="tireGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="75%" stop-color="#111"/>
+                    <stop offset="90%" stop-color="#333"/>
+                    <stop offset="100%" stop-color="#000"/>
+                </radialGradient>
+                <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ecf0f1"/>
+                    <stop offset="50%" stop-color="#bdc3c7"/>
+                    <stop offset="100%" stop-color="#7f8c8d"/>
+                </linearGradient>
+            </defs>
+            <circle cx="0" cy="0" r="140" fill="none" stroke="url(#tireGrad)" stroke-width="32"/>
+            <circle cx="0" cy="0" r="140" fill="none" stroke="#222" stroke-width="32" stroke-dasharray="6 18" opacity="0.6"/>
+            <circle cx="0" cy="0" r="124" fill="none" stroke="#f1f2f6" stroke-width="8"/>
+            <circle cx="0" cy="0" r="116" fill="none" stroke="url(#rimGrad)" stroke-width="12"/>
+            <g stroke="#95a5a6" stroke-width="3" opacity="0.8">
+                <line x1="-110" y1="30" x2="110" y2="-30"/> <line x1="-110" y1="-30" x2="110" y2="30"/>
+                <line x1="-30" y1="110" x2="30" y2="-110"/> <line x1="30" y1="110" x2="-30" y2="-110"/>
+                <line x1="-80" y1="80" x2="80" y2="-80"/> <line x1="-80" y1="-80" x2="80" y2="80"/>
+                <line x1="-116" y1="0" x2="116" y2="0"/> <line x1="0" y1="-116" x2="0" y2="116"/>
+                <line x1="-100" y1="50" x2="100" y2="-50"/> <line x1="-100" y1="-50" x2="100" y2="50"/>
+                <line x1="-50" y1="100" x2="50" y2="-100"/> <line x1="50" y1="100" x2="-50" y2="-100"/>
+            </g>
+            <circle cx="0" cy="0" r="22" fill="url(#rimGrad)" stroke="#7f8c8d" stroke-width="3"/>
+            <circle cx="0" cy="0" r="12" fill="#2c3e50"/>
+            <circle cx="0" cy="0" r="35" fill="none" stroke="#7f8c8d" stroke-width="4" stroke-dasharray="4 4"/>
+        </svg>
+    </div>
+
+    <div class="draggable" id="drag-pedal" data-target="zone-pedal">
+        <svg viewBox="-75 -75 150 150">
+            <defs>
+                <linearGradient id="crankGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fff"/>
+                    <stop offset="50%" stop-color="#bdc3c7"/>
+                    <stop offset="100%" stop-color="#7f8c8d"/>
+                </linearGradient>
+            </defs>
+            <circle cx="0" cy="0" r="36" fill="none" stroke="#555" stroke-width="6" stroke-dasharray="4 6"/>
+            <circle cx="0" cy="0" r="32" fill="none" stroke="url(#crankGrad)" stroke-width="10"/>
+            <circle cx="0" cy="0" r="22" fill="none" stroke="#34495e" stroke-width="2"/>
+<g stroke="url(#crankGrad)" stroke-width="8" stroke-linecap="round">
+                <line x1="0" y1="-10" x2="0" y2="-28"/>
+                <line x1="18" y1="6" x2="26" y2="15"/>
+                <line x1="-18" y1="6" x2="-26" y2="15"/>
+                <line x1="-18" y1="-10" x2="-26" y2="-18"/>
+                <line x1="18" y1="-10" x2="26" y2="-18"/>
+            </g>
+            <line x1="0" y1="0" x2="40" y2="40" stroke="url(#crankGrad)" stroke-width="16" stroke-linecap="round"/>
+            <g transform="translate(40, 40) rotate(-15)">
+                <rect x="-18" y="-24" width="36" height="48" fill="#2c3e50" rx="5"/>
+                <rect x="-15" y="-21" width="30" height="42" fill="#34495e" rx="4"/>
+                <line x1="-22" y1="0" x2="22" y2="0" stroke="url(#crankGrad)" stroke-width="8" stroke-linecap="round"/>
+                <rect x="-12" y="-18" width="24" height="8" fill="#f39c12" rx="2"/>
+                <rect x="-12" y="10" width="24" height="8" fill="#f39c12" rx="2"/>
+                <circle cx="-12" cy="-5" r="2" fill="#bdc3c7"/> <circle cx="12" cy="-5" r="2" fill="#bdc3c7"/>
+                <circle cx="-12" cy="5" r="2" fill="#bdc3c7"/> <circle cx="12" cy="5" r="2" fill="#bdc3c7"/>
+            </g>
+            <circle cx="0" cy="0" r="12" fill="#2c3e50" stroke="url(#crankGrad)" stroke-width="3"/>
+            <circle cx="0" cy="0" r="5" fill="#95a5a6"/>
+        </svg>
+    </div>
+
+    <div class="draggable" id="drag-wheel-front" data-target="zone-wheel-front">
+        <svg viewBox="-180 -180 360 360">
+            <circle cx="0" cy="0" r="140" fill="none" stroke="url(#tireGrad)" stroke-width="32"/>
+            <circle cx="0" cy="0" r="140" fill="none" stroke="#222" stroke-width="32" stroke-dasharray="6 18" opacity="0.6"/>
+            <circle cx="0" cy="0" r="124" fill="none" stroke="#f1f2f6" stroke-width="8"/>
+            <circle cx="0" cy="0" r="116" fill="none" stroke="url(#rimGrad)" stroke-width="12"/>
+            <g stroke="#95a5a6" stroke-width="3" opacity="0.8">
+                <line x1="-110" y1="30" x2="110" y2="-30"/> <line x1="-110" y1="-30" x2="110" y2="30"/>
+                <line x1="-30" y1="110" x2="30" y2="-110"/> <line x1="30" y1="110" x2="-30" y2="-110"/>
+                <line x1="-80" y1="80" x2="80" y2="-80"/> <line x1="-80" y1="-80" x2="80" y2="80"/>
+                <line x1="-116" y1="0" x2="116" y2="0"/> <line x1="0" y1="-116" x2="0" y2="116"/>
+                <line x1="-100" y1="50" x2="100" y2="-50"/> <line x1="-100" y1="-50" x2="100" y2="50"/>
+                <line x1="-50" y1="100" x2="50" y2="-100"/> <line x1="50" y1="100" x2="-50" y2="-100"/>
+            </g>
+            <circle cx="0" cy="0" r="22" fill="url(#rimGrad)" stroke="#7f8c8d" stroke-width="3"/>
+            <circle cx="0" cy="0" r="12" fill="#2c3e50"/>
+        </svg>
+    </div>
+
+    <div class="draggable" id="drag-seat" data-target="zone-seat">
+        <svg viewBox="-100 -55 200 110">
+            <defs>
+<linearGradient id="pad-leather" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#d35400"/>
+                    <stop offset="100%" stop-color="#a04000"/>
+                </linearGradient>
+                <linearGradient id="pad-metal" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#ecf0f1"/>
+                    <stop offset="100%" stop-color="#95a5a6"/>
+                </linearGradient>
+            </defs>
+            <rect x="-70" y="7" width="140" height="10" rx="3" fill="url(#pad-metal)" />
+            <path d="M-45,17 L-45,35 A 8 8 0 0 0 -30,35 L-30,17 Z" fill="#2c3e50" />
+            <path d="M 30,17 L 30,35 A 8 8 0 0 0 45,35 L 45,17 Z" fill="#2c3e50" />
+            <circle cx="-37.5" cy="30" r="2.5" fill="#bdc3c7" />
+            <circle cx="37.5" cy="30" r="2.5" fill="#bdc3c7" />
+            <rect x="-85" y="-30" width="170" height="38" rx="10" fill="url(#pad-leather)" stroke="#782800" stroke-width="4"/>
+            <path d="M -45,-30 L -45,8 M 0,-30 L 0,8 M 45,-30 L 45,8" fill="none" stroke="#782800" stroke-width="4" opacity="0.6"/>
+            <path d="M -45,-30 L -45,8 M 0,-30 L 0,8 M 45,-30 L 45,8" fill="none" stroke="#ff8c00" stroke-width="1" opacity="0.4" transform="translate(1, 0)"/>
+        </svg>
+    </div>
+</div>
+
+<!-- Màn hình chiến thắng -->
+<div id="win-screen"></div>
+
+<script>
+    const container = document.getElementById('game-container');
+    const draggables = Array.from(document.querySelectorAll('.draggable'));
+    
+    const statusNotif = document.getElementById('status-notification');
+    const statusIcon = document.getElementById('status-icon');
+    const statusText = document.getElementById('status-text');
+    const actionBtnRight = document.getElementById('action-btn-right');
+    const levelTitle = document.getElementById('level-title');
+
+    let activeItem = null;
+    let startX = 0, startY = 0;
+    let placedCount = 0;
+    let requiredCount = 5; // Cả 2 màn đều cần 5 bộ phận
+    let currentLevel = 1;
+    let audioInitialized = false;
+    let gameScale = 1;
+
+    // --- Quản lý Cấp độ (Levels) ---
+    function startLevel(level) {
+        currentLevel = level;
+        placedCount = 0;
+        
+        levelTitle.textContent = (level === 1) ? "BÉ LẮP RÁP XE ĐẠP - LẦN 1" : "BÉ LẮP RÁP XE ĐẠP - LẦN 2";
+        actionBtnRight.classList.remove('show');
+        statusNotif.classList.remove('show');
+
+        // Khai báo các đối tượng cần ẩn/hiện
+        const fixedFrontWheel = document.getElementById('fixed-front-wheel');
+        const dragFrontWheel = document.getElementById('drag-wheel-front');
+        const zoneFrontWheel = document.getElementById('zone-wheel-front');
+
+        const fixedHandlebar = document.getElementById('fixed-handlebar');
+        const dragHandlebar = document.getElementById('drag-handlebar');
+        const zoneHandlebar = document.getElementById('zone-handlebar');
+if (level === 1) {
+            // Lần 1: Fixed tay lái, kéo 2 bánh xe
+            fixedHandlebar.style.display = 'block';
+            dragHandlebar.style.display = 'none';
+            zoneHandlebar.style.display = 'none';
+
+            fixedFrontWheel.style.display = 'none';
+            dragFrontWheel.style.display = 'block';
+            zoneFrontWheel.style.display = 'block';
+        } else {
+            // Lần 2: Fixed bánh trước, kéo tay lái
+            fixedHandlebar.style.display = 'none';
+            dragHandlebar.style.display = 'block';
+            zoneHandlebar.style.display = 'block';
+
+            fixedFrontWheel.style.display = 'block';
+            dragFrontWheel.style.display = 'none';
+            zoneFrontWheel.style.display = 'none';
+        }
+
+        // Đưa tất cả đồ vật về khay chứa
+        const inventoryPanel = document.getElementById('inventory-panel');
+        draggables.forEach(item => {
+            item.classList.remove('placed');
+            item.style.left = '';
+            item.style.top = '';
+            item.style.width = '';
+            item.style.height = '';
+            item.style.bottom = '';
+            item.style.transform = '';
+            item.dataset.dx = 0;
+            item.dataset.dy = 0;
+            if (item.style.display !== 'none') {
+                inventoryPanel.appendChild(item);
+            }
+        });
+    }
+
+    actionBtnRight.addEventListener('click', () => {
+        if (currentLevel === 1) {
+            startLevel(2);
+        } else {
+            location.reload(); // Chơi lại từ đầu
+        }
+    });
+
+    // Khởi tạo Lần 1 khi mở game
+    startLevel(1);
+
+    // --- Căn chỉnh màn hình ---
+    function resizeGame() {
+        const availableHeight = window.innerHeight * 0.78; 
+        const availableWidth = window.innerWidth;
+        gameScale = Math.min((availableWidth * 0.95) / 800, (availableHeight * 0.95) / 650);
+        container.style.transformOrigin = 'center center';
+        container.style.transform = `scale(${gameScale}) translateY(70px)`;
+    }
+    window.addEventListener('resize', resizeGame);
+    resizeGame();
+
+    // --- Xử lý Âm thanh ---
+    function initAudio() {
+        if (!audioInitialized && 'speechSynthesis' in window) {
+            let msg = new SpeechSynthesisUtterance("");
+            window.speechSynthesis.speak(msg);
+            audioInitialized = true;
+        }
+    }
+
+    function speakText(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'vi-VN';
+            utterance.rate = 1.0;
+            utterance.pitch = 1.2;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    // --- Thông báo ---
+    function showNotification(message, isSuccess = false) {
+        statusText.textContent = message;
+        if (isSuccess) {
+            statusNotif.className = 'show';
+statusIcon.textContent = '✔';
+            statusIcon.style.background = '#4CAF50';
+            statusNotif.style.borderColor = '#4CAF50';
+        } else {
+            statusNotif.className = 'show error';
+            statusIcon.textContent = '✖';
+            statusIcon.style.background = '#FF6B6B';
+            statusNotif.style.borderColor = '#FF6B6B';
+        }
+        
+        clearTimeout(statusNotif.timer);
+        if (!isSuccess) {
+            statusNotif.timer = setTimeout(() => { statusNotif.className = ''; }, 2500);
+        } else {
+            statusNotif.timer = setTimeout(() => { statusNotif.className = ''; }, 4000);
+        }
+    }
+
+    function spawnParticles(x, y) {
+        const colors = ['#FF4136', '#2ECC40', '#0074D9', '#FFDC00', '#B10DC9', '#FFF'];
+        for (let i = 0; i < 30; i++) {
+            let p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = x + 'px';
+            p.style.top = y + 'px';
+            p.style.width = (Math.random() * 10 + 10) + 'px';
+            p.style.height = p.style.width;
+            p.style.background = colors[Math.floor(Math.random() * colors.length)];
+            
+            let angle = Math.random() * Math.PI * 2;
+            let dist = Math.random() * 120 + 50;
+            p.style.setProperty('--tx', (Math.cos(angle) * dist) + 'px');
+            p.style.setProperty('--ty', (Math.sin(angle) * dist) + 'px');
+            
+            container.appendChild(p);
+            setTimeout(() => p.remove(), 800);
+        }
+    }
+
+    // --- Logic Kéo Thả ---
+    document.addEventListener('pointerdown', (e) => {
+        initAudio();
+        const target = e.target.closest('.draggable');
+        if (!target || target.classList.contains('placed') || target.style.display === 'none') return;
+
+        activeItem = target;
+        activeItem.setPointerCapture(e.pointerId);
+        activeItem.classList.remove('animating');
+        activeItem.classList.add('dragging');
+
+        startX = e.clientX;
+        startY = e.clientY;
+
+        activeItem.style.setProperty('--dx', '0px');
+        activeItem.style.setProperty('--dy', '0px');
+        activeItem.dataset.dx = 0;
+        activeItem.dataset.dy = 0;
+    });
+
+    document.addEventListener('pointermove', (e) => {
+        if (!activeItem) return;
+        let dx = e.clientX - startX;
+        let dy = e.clientY - startY;
+        
+        let currentDx = parseFloat(activeItem.dataset.dx || 0) + dx;
+        let currentDy = parseFloat(activeItem.dataset.dy || 0) + dy;
+        
+        activeItem.dataset.dx = currentDx;
+        activeItem.dataset.dy = currentDy;
+        
+        activeItem.style.setProperty('--dx', currentDx + 'px');
+        activeItem.style.setProperty('--dy', currentDy + 'px');
+
+        startX = e.clientX;
+        startY = e.clientY;
+    });
+
+    function resetDrag() {
+        if (!activeItem) return;
+        activeItem.style.setProperty('--dx', '0px');
+activeItem.style.setProperty('--dy', '0px');
+        activeItem.dataset.dx = 0;
+        activeItem.dataset.dy = 0;
+        activeItem.classList.remove('dragging');
+        activeItem = null;
+    }
+
+    document.addEventListener('pointerup', handleDrop);
+    document.addEventListener('pointercancel', (e) => {
+        if (activeItem) {
+            activeItem.releasePointerCapture(e.pointerId);
+            resetDrag();
+        }
+    });
+
+    function handleDrop(e) {
+        if (!activeItem) return;
+        activeItem.releasePointerCapture(e.pointerId);
+
+        const targetZoneId = activeItem.dataset.target;
+        const targetZone = document.getElementById(targetZoneId);
+        
+        const dragRect = activeItem.getBoundingClientRect();
+        const dragCenterX = dragRect.left + dragRect.width / 2;
+        const dragCenterY = dragRect.top + dragRect.height / 2;
+
+        const dropRect = targetZone.getBoundingClientRect();
+        const dropCenterX = dropRect.left + dropRect.width / 2;
+        const dropCenterY = dropRect.top + dropRect.height / 2;
+
+        const distance = Math.hypot(dragCenterX - dropCenterX, dragCenterY - dropCenterY);
+        const threshold = 1000 * gameScale * 0.15;
+
+        activeItem.classList.remove('dragging');
+
+        if (distance < threshold) {
+            container.appendChild(activeItem); // Chuyển vào khung xe
+            
+            activeItem.classList.add('placed');
+            activeItem.style.left = targetZone.style.left;
+            activeItem.style.top = targetZone.style.top;
+            activeItem.style.width = targetZone.style.width;
+            activeItem.style.height = targetZone.style.height;
+            activeItem.style.bottom = 'auto';
+            
+            const containerRect = container.getBoundingClientRect();
+            spawnParticles((dropCenterX - containerRect.left) / gameScale, (dropCenterY - containerRect.top) / gameScale);
+            
+            placedCount++;
+            
+            if (placedCount === requiredCount) {
+                // Xử lý thắng màn chơi
+                if (currentLevel === 1) {
+                    setTimeout(() => {
+                        speakText("Giỏi lắm! Bé hãy bấm nút chơi tiếp nhé.");
+                        showNotification("Giỏi lắm!", true);
+                        
+                        actionBtnRight.textContent = "Chơi tiếp ➔";
+                        actionBtnRight.className = "show";
+                        
+                        let fwInterval = setInterval(() => { spawnParticles(Math.random() * 1000, Math.random() * 700); }, 400);
+                        setTimeout(() => clearInterval(fwInterval), 2000);
+                    }, 500);
+                } else {
+                    setTimeout(() => {
+                        speakText("Giỏi lắm! Bé đã lắp xong chiếc xe đạp hoàn chỉnh!");
+                        showNotification("Bé đã lắp xong xe đạp!", true);
+actionBtnRight.textContent = "Chơi lại ↺";
+                        actionBtnRight.className = "show btn-green";
+                        document.getElementById('win-screen').classList.add('show');
+                        
+                        let fwInterval = setInterval(() => { spawnParticles(Math.random() * 1000, Math.random() * 700); }, 300);
+                        setTimeout(() => clearInterval(fwInterval), 3500);
+                    }, 500);
+                }
+            } else {
+                speakText("Giỏi quá!");
+            }
+        } else {
+            // Sai vị trí -> bay về khay
+            speakText("Thử lại nhé!");
+            showNotification("Thử lại nhé!", false);
+            resetDrag();
+            return;
+        }
+
+        activeItem = null;
+    }
+
+</script>
+</body>
+</html>
